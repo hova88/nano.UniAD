@@ -58,6 +58,8 @@ class NuScenesE2EDataset(NuScenesDataset):
                  # For debug
                  is_debug=False,
                  len_debug=30,
+                 smoke_index=None,
+                 max_train_samples=None,
 
                  # Occ dataset
                  enbale_temporal_aug=False,
@@ -75,6 +77,8 @@ class NuScenesE2EDataset(NuScenesDataset):
 
         self.is_debug = is_debug
         self.len_debug = len_debug
+        self.smoke_index = smoke_index
+        self.max_train_samples = max_train_samples
         super().__init__(*args, **kwargs)
         self.queue_length = queue_length
         self.overlap_test = overlap_test
@@ -134,8 +138,13 @@ class NuScenesE2EDataset(NuScenesDataset):
         self.occ_only_total_frames = 7  # NOTE: hardcode, not influenced by planning
 
     def __len__(self):
+        if self.smoke_index is not None:
+            return 1
         if not self.is_debug:
-            return len(self.data_infos)
+            length = len(self.data_infos)
+            if self.max_train_samples is not None:
+                length = min(length, self.max_train_samples)
+            return length
         else:
             return self.len_debug
 
@@ -727,12 +736,18 @@ class NuScenesE2EDataset(NuScenesDataset):
         Returns:
             dict: Data dictionary of the corresponding index.
         """
+        if self.smoke_index is not None:
+            idx = self.smoke_index
         if self.test_mode:
             return self.prepare_test_data(idx)
         while True:
 
             data = self.prepare_train_data(idx)
             if data is None:
+                if self.smoke_index is not None:
+                    raise RuntimeError(
+                        f"configured smoke_index={self.smoke_index} is not a "
+                        "valid temporal training sample")
                 idx = self._rand_another(idx)
                 continue
             return data

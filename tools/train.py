@@ -7,11 +7,18 @@ import sklearn
 import mmcv
 import copy
 import os
+import sys
 import time
 import warnings
 from mmcv import Config, DictAction
 from mmcv.runner import get_dist_info, init_dist
 from os import path as osp
+
+# Make the documented `python tools/train.py ...` entry point work without
+# requiring callers to preconfigure PYTHONPATH.
+REPO_ROOT = osp.dirname(osp.dirname(osp.abspath(__file__)))
+if REPO_ROOT not in sys.path:
+    sys.path.insert(0, REPO_ROOT)
 
 from mmdet import __version__ as mmdet_version
 from mmdet3d import __version__ as mmdet3d_version

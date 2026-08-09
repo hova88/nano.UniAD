@@ -1,0 +1,14 @@
+{
+  "schema": "uniad/stage2-mini-smoke-v1",
+  "device": "NVIDIA GeForce RTX 4060 Ti",
+  "precision": "fp16",
+  "dynamic_loss_scale_initial": 1.0,
+  "loss": 268.5716552734375,
+  "loss_finite": true,
+  "gradients_finite": false,
+  "optimizer_steps": 0,
+  "optimizer_step_skipped": true,
+  "failure": "non-finite gradients begin in the tracking decoder/classification path",
+  "peak_vram_bytes": 10896559616,
+  "peak_vram_reserved_bytes": 11028922368
+}

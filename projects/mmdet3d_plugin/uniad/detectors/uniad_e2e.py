@@ -31,6 +31,7 @@ class UniAD(UniADTrack):
             occ=1.0,
             planning=1.0
         ),
+        planner_posttrain_only=False,
         **kwargs,
     ):
         super(UniAD, self).__init__(**kwargs)
@@ -42,6 +43,10 @@ class UniAD(UniADTrack):
             self.motion_head = build_head(motion_head)
         if planning_head:
             self.planning_head = build_head(planning_head)
+
+        self.planner_posttrain_only = planner_posttrain_only
+        if self.planner_posttrain_only:
+            self._configure_planner_posttrain()
         
         self.task_loss_weight = task_loss_weight
         assert set(task_loss_weight.keys()) == \
@@ -62,6 +67,79 @@ class UniAD(UniADTrack):
     @property
     def with_seg_head(self):
         return hasattr(self, 'seg_head') and self.seg_head is not None
+
+    def _configure_planner_posttrain(self):
+        for param in self.parameters():
+            param.requires_grad = False
+        if self.with_planning_head and hasattr(self.planning_head, 'freeze_for_posttrain'):
+            self.planning_head.freeze_for_posttrain()
+
+    def _forward_task_backbone(
+        self,
+        img,
+        img_metas,
+        gt_bboxes_3d,
+        gt_labels_3d,
+        gt_past_traj,
+        gt_past_traj_mask,
+        gt_inds,
+        gt_sdc_bbox,
+        gt_sdc_label,
+        l2g_t,
+        l2g_r_mat,
+        timestamp,
+        gt_lane_labels,
+        gt_lane_bboxes,
+        gt_lane_masks,
+        gt_fut_traj,
+        gt_fut_traj_mask,
+        gt_sdc_fut_traj,
+        gt_sdc_fut_traj_mask,
+        gt_segmentation,
+        gt_instance,
+        gt_occ_img_is_valid,
+        gt_inds_list=None,
+    ):
+        len_queue = img.size(1)
+        losses_track, outs_track = self.forward_track_train(
+            img, gt_bboxes_3d, gt_labels_3d, gt_past_traj, gt_past_traj_mask,
+            gt_inds, gt_sdc_bbox, gt_sdc_label, l2g_t, l2g_r_mat, img_metas, timestamp)
+        outs_track = self.upsample_bev_if_tiny(outs_track)
+        bev_embed = outs_track["bev_embed"]
+        bev_pos = outs_track["bev_pos"]
+
+        outs_seg = dict()
+        if self.with_seg_head:
+            losses_seg, outs_seg = self.seg_head.forward_train(
+                bev_embed, img_metas, gt_lane_labels, gt_lane_bboxes, gt_lane_masks)
+
+        outs_motion = dict()
+        if self.with_motion_head:
+            ret_dict_motion = self.motion_head.forward_train(
+                bev_embed,
+                gt_bboxes_3d, gt_labels_3d,
+                gt_fut_traj, gt_fut_traj_mask,
+                gt_sdc_fut_traj, gt_sdc_fut_traj_mask,
+                outs_track=outs_track, outs_seg=outs_seg)
+            outs_motion = ret_dict_motion["outs_motion"]
+            outs_motion['bev_pos'] = bev_pos
+
+        if self.with_occ_head and self.with_motion_head:
+            if outs_motion['track_query'].shape[1] == 0:
+                outs_motion['track_query'] = torch.zeros((1, 1, 256)).to(bev_embed)
+                outs_motion['track_query_pos'] = torch.zeros((1, 1, 256)).to(bev_embed)
+                outs_motion['traj_query'] = torch.zeros((3, 1, 1, 6, 256)).to(bev_embed)
+                outs_motion['all_matched_idxes'] = [[-1]]
+
+        return dict(
+            losses_track=losses_track,
+            outs_track=outs_track,
+            losses_seg=losses_seg if self.with_seg_head else dict(),
+            outs_seg=outs_seg,
+            outs_motion=outs_motion,
+            bev_embed=bev_embed,
+            len_queue=len_queue,
+        )
 
     def forward_dummy(self, img):
         dummy_metas = None
@@ -157,6 +235,33 @@ class UniAD(UniADTrack):
                     is prefixed with the corresponding task name, e.g., 'track', 'map', 'motion', 'occ', and 'planning'. The values are the calculated losses for each task.
         """
         losses = dict()
+        if self.planner_posttrain_only:
+            with torch.no_grad():
+                backbone_out = self._forward_task_backbone(
+                    img, img_metas, gt_bboxes_3d, gt_labels_3d,
+                    gt_past_traj, gt_past_traj_mask, gt_inds, gt_sdc_bbox,
+                    gt_sdc_label, l2g_t, l2g_r_mat, timestamp,
+                    gt_lane_labels, gt_lane_bboxes, gt_lane_masks,
+                    gt_fut_traj, gt_fut_traj_mask, gt_sdc_fut_traj,
+                    gt_sdc_fut_traj_mask, gt_segmentation, gt_instance,
+                    gt_occ_img_is_valid)
+            if self.with_planning_head:
+                outs_planning = self.planning_head.forward_train(
+                    backbone_out['bev_embed'],
+                    backbone_out['outs_motion'],
+                    sdc_planning,
+                    sdc_planning_mask,
+                    command,
+                    gt_future_boxes,
+                )
+                losses_planning = outs_planning['losses']
+                losses_planning = self.loss_weighted_and_prefixed(
+                    losses_planning, prefix='planning')
+                losses.update(losses_planning)
+            for k, v in losses.items():
+                losses[k] = torch.nan_to_num(v)
+            return losses
+
         len_queue = img.size(1)
         
 
