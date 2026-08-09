@@ -1,0 +1,26 @@
+{
+  "schema": "uniad/stage2-mini-smoke-v1",
+  "device": "NVIDIA GeForce RTX 4060 Ti",
+  "precision": "fp32",
+  "optimizer_steps": 1,
+  "loss": 271.3976135253906,
+  "loss_finite": true,
+  "gradients_finite": true,
+  "gradient_tensors": {
+    "pts_bbox_head": 264,
+    "seg_head": 577,
+    "motion_head": 255,
+    "occ_head": 258,
+    "planning_head": 76
+  },
+  "parameter_updates": {
+    "pts_bbox_head": true,
+    "seg_head": true,
+    "motion_head": true,
+    "occ_head": true,
+    "planning_head": true
+  },
+  "optimizer_step_skipped": false,
+  "peak_vram_bytes": 11818971136,
+  "peak_vram_reserved_bytes": 12677283840
+}

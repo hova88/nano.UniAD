@@ -161,13 +161,15 @@ def _get_can_bus_info(nusc, nusc_can_bus, sample):
         if pose['utime'] > sample_timestamp:
             break
         last_pose = pose
+    # Never mutate a list-owned CAN record; callers may reuse it.
+    last_pose = dict(last_pose)
     _ = last_pose.pop('utime')  # useless
     pos = last_pose.pop('pos')
     rotation = last_pose.pop('orientation')
     can_bus.extend(pos)
     can_bus.extend(rotation)
     for key in last_pose.keys():
-        can_bus.extend(pose[key])  # 16 elements
+        can_bus.extend(last_pose[key])  # 16 elements
     can_bus.extend([0., 0.])
     return np.array(can_bus)
 
@@ -718,4 +720,3 @@ def generate_record(ann_rec: dict, x1: float, y1: float, x2: float, y2: float,
     coco_rec['iscrowd'] = 0
 
     return coco_rec
-    

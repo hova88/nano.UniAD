@@ -143,6 +143,9 @@ ckpts
 # work_dirs
 **/work_dirs
 
+# Local runtime traces and tensor fixtures (source documentation lives in docs/evidence)
+/evidence/
+
 batchscript*
 phoenix*
 

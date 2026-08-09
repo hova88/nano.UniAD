@@ -61,9 +61,17 @@ we integrated BEVFormer training (you also can use other BEV backbone) into the 
 # N_GPUS is the number of GPUs used. Recommended >=8.
 ./tools/uniad_dist_train.sh ./projects/configs/stage1_track_map/base_track_map.py N_GPUS
 
+# A single-process DDP launch is valid:
+./tools/uniad_dist_train.sh ./projects/configs/stage2_e2e/base_e2e.py 1
+
 # For slurm users:
 # ./tools/uniad_slurm_train.sh YOUR_PARTITION ./projects/configs/stage1_track_map/base_track_map.py N_GPUS
 ```
+
+For the bounded one-update Stage 2 mini smoke on a 16 GB GPU, see
+[SINGLE_GPU_STAGE2_SMOKE.md](./SINGLE_GPU_STAGE2_SMOKE.md). Its lower-overhead
+entry point is `python tools/train.py ... --gpus 1 --no-validate`; it is a
+training-chain check, not a replacement for the official 20-epoch trainval run.
 
 ## Evaluation <a name="eval"></a>
 

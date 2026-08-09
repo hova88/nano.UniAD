@@ -1,3 +1,14 @@
+> [!NOTE]
+> **Planner post-training research fork.** This branch adds planner-only LoRA + GRPO
+> post-training for UniAD 2.0, a seven-phase nuScenes mini campaign, exact-source tests,
+> and a fully reproducible technical report. Read the interactive article at
+> **[hova88.github.io/nano.UniAD](https://hova88.github.io/nano.UniAD/)** or start with
+> [the planner post-training guide](docs/planner_grpo_lora/README.md).
+>
+> The reported experiments are **open-loop nuScenes v1.0-mini only**. Sample-best
+> rollout minADE and deterministic mean-path ADE are kept separate; this fork does not
+> claim official trainval planning SOTA or closed-loop collision performance.
+
 > [!IMPORTANT]
 > 🌟 Stay up to date at [opendrivelab.com](https://opendrivelab.com/#news)!
 
@@ -194,6 +205,4 @@ If you find our project useful for your research, please consider citing our pap
 - [ST-P3](https://github.com/OpenPerceptionX/ST-P3) (Ours!)
 - [FIERY](https://github.com/wayveai/fiery)
 - [MOTR](https://github.com/megvii-research/MOTR)
-
-
 
